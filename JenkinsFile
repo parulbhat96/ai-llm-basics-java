@@ -1,0 +1,56 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'Maven3'
+    }
+
+    parameters {
+        booleanParam(name: 'RUN_LLM_TESTS', defaultValue: false,
+                description: 'Also run the tests that call the live Gemini API (uses free-tier quota)')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Fast tests (no LLM calls)') {
+            steps {
+                bat 'mvn -B clean test -Dtest="FaqRetrievalTest,AgentOfflineTest"'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('LLM tests (live API)') {
+            when {
+                expression { params.RUN_LLM_TESTS }
+            }
+            steps {
+                withCredentials([
+                    string(credentialsId: 'gemini-api-key', variable: 'GEMINI_API_KEY'),
+                    string(credentialsId: 'gemini-model', variable: 'GEMINI_MODEL')
+                ]) {
+                    bat 'mvn -B test -Dtest="FaqAnswerTest,AgentToolChoiceTest"'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'target/surefire-reports/**', allowEmptyArchive: true
+        }
+    }
+}

@@ -19,11 +19,22 @@ public class GeminiClient {
     private final HttpClient http = HttpClient.newHttpClient();
 
     // Reads the key and model name from local.properties
+    // Reads the key and model from local.properties, or from environment variables (used by Jenkins)
     public GeminiClient() throws Exception {
         Properties props = new Properties();
-        props.load(new FileInputStream("local.properties"));
-        apiKey = props.getProperty("GEMINI_API_KEY");
-        model = props.getProperty("GEMINI_MODEL");
+        java.io.File file = new java.io.File("local.properties");
+        if (file.exists()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                props.load(in);
+            }
+        }
+        apiKey = props.getProperty("GEMINI_API_KEY", System.getenv("GEMINI_API_KEY"));
+        model = props.getProperty("GEMINI_MODEL", System.getenv("GEMINI_MODEL"));
+
+        if (apiKey == null || apiKey.isBlank() || model == null || model.isBlank()) {
+            throw new RuntimeException(
+                    "Set GEMINI_API_KEY and GEMINI_MODEL in local.properties or as environment variables");
+        }
     }
 
     // Sends a question to the model and returns its answer.
