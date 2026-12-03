@@ -89,3 +89,10 @@ free-tier key.
 - LLM-as-judge scoring of answers
 - A small tool-using agent with tests for tool choice
 - Repeated runs with a pass-rate report
+
+## CI with Jenkins
+A Jenkins pipeline (`Jenkinsfile`) runs the fast tests (retrieval and offline tool tests) on every
+build. The tests that call the live Gemini API run only when the `RUN_LLM_TESTS` parameter is
+ticked, and the API key is supplied through Jenkins credentials, never stored in the repo.
+
+![Jenkins build](screenshots/jenkins-ai-build.png)
